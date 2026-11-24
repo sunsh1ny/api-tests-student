@@ -2,6 +2,7 @@ package advertisements
 
 import (
 	"bytes"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"net/textproto"
@@ -16,10 +17,16 @@ import (
 
 type Form struct {
 	Fields map[string]string
-	Photos [][]byte
+	Photos []PhotoFile
 }
 
-// Create отправляет поля и PNG-файлы объявления одним multipart-запросом.
+type PhotoFile struct {
+	Filename    string
+	ContentType string
+	Data        []byte
+}
+
+// Create отправляет поля и файлы объявления одним multipart-запросом.
 func Create(t *testing.T, token string, form Form) *http.Response {
 	t.Helper()
 	var body bytes.Buffer
@@ -29,11 +36,14 @@ func Create(t *testing.T, token string, form Form) *http.Response {
 	}
 	for _, photo := range form.Photos {
 		header := textproto.MIMEHeader{}
-		header.Set("Content-Disposition", `form-data; name="photos"; filename="fixture.png"`)
-		header.Set("Content-Type", "image/png")
+		header.Set("Content-Disposition", mime.FormatMediaType("form-data", map[string]string{
+			"name":     "photos",
+			"filename": photo.Filename,
+		}))
+		header.Set("Content-Type", photo.ContentType)
 		part, err := writer.CreatePart(header)
 		require.NoError(t, err, "Не удалось добавить фото в multipart")
-		_, err = part.Write(photo)
+		_, err = part.Write(photo.Data)
 		require.NoError(t, err, "Не удалось записать фото")
 	}
 	require.NoError(t, writer.Close(), "Не удалось завершить multipart")

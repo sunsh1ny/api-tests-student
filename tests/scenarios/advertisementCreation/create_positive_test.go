@@ -11,12 +11,12 @@ import (
 	"api-tests-template/tests/fixtures"
 )
 
-const photoCount = 3
+const maxPhotoCount = 3
 
 func TestCreateAdvertisementWithAllFields(t *testing.T) {
 	owner := fixtures.Login(t, false)
 	title := fixtures.UniqueTitle()
-	form := fixtures.AdForm(t, title, photoCount)
+	form := fixtures.AdForm(t, title, maxPhotoCount)
 
 	t.Log("Отправляем POST /advertisement со всеми полями и тремя фотографиями")
 	created := fixtures.CreateAd(t, owner.Token, form)

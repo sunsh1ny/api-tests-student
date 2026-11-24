@@ -83,7 +83,11 @@ func AdForm(t *testing.T, title string, photoCount int) advertisements.Form {
 		img.SetColorIndex(i, i, 1)
 		var photo bytes.Buffer
 		require.NoError(t, png.Encode(&photo, img), "Не удалось подготовить PNG")
-		form.Photos = append(form.Photos, photo.Bytes())
+		form.Photos = append(form.Photos, advertisements.PhotoFile{
+			Filename:    fmt.Sprintf("fixture-%d.png", i+1),
+			ContentType: "image/png",
+			Data:        photo.Bytes(),
+		})
 	}
 	return form
 }

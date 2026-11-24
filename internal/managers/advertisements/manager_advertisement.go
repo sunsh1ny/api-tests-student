@@ -12,6 +12,7 @@ import (
 )
 
 type Form = advertisements.Form
+type PhotoFile = advertisements.PhotoFile
 
 // Create сохраняет объявление и возвращает его карточку.
 func Create(t *testing.T, token string, form Form) models.Advertisement {
