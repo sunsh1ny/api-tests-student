@@ -12,11 +12,12 @@ import (
 	"api-tests-template/tests/fixtures"
 )
 
+const historyLimit = 5
+
 func TestRecentlyViewedKeepsFiveLatestAvailableAds(t *testing.T) {
 	owner, viewer := testAccounts(t)
 	useEmptyHistory(t, viewer)
 
-	const historyLimit = 5
 	createdIDs := make([]string, historyLimit+1)
 	for i := range createdIDs {
 		createdIDs[i] = fixtures.NewAd(t, owner).ID
@@ -34,19 +35,38 @@ func TestRecentlyViewedKeepsFiveLatestAvailableAds(t *testing.T) {
 		"Шестой просмотр должен вытеснить самый старый из истории")
 }
 
-func TestRecentlyViewedOmitsDeletedAdvertisement(t *testing.T) {
+func TestRecentlyViewedRepeatMovesAdvertisementToFront(t *testing.T) {
 	owner, viewer := testAccounts(t)
 	useEmptyHistory(t, viewer)
 
-	available := fixtures.NewAd(t, owner)
-	deleted := fixtures.NewAd(t, owner)
-	recordView(t, viewer, available.ID)
-	recordView(t, viewer, deleted.ID)
-	require.Equal(t, []string{deleted.ID, available.ID}, historyIDs(t, viewer))
+	first := fixtures.NewAd(t, owner)
+	second := fixtures.NewAd(t, owner)
+	recordView(t, viewer, first.ID)
+	recordView(t, viewer, second.ID)
+	require.Equal(t, []string{second.ID, first.ID}, historyIDs(t, viewer))
 
-	deleted.Delete(t)
-	require.Equal(t, []string{available.ID}, historyIDs(t, viewer),
-		"В истории должно остаться доступное объявление")
+	recordView(t, viewer, first.ID)
+	history := historyIDs(t, viewer)
+	require.Contains(t, history, second.ID, "Другой просмотр должен остаться в истории")
+	require.Equal(t, first.ID, history[0], "Повторно просмотренное объявление должно стать первым")
+}
+
+func TestRecentlyViewedDoesNotBackfillAfterDeletion(t *testing.T) {
+	owner, viewer := testAccounts(t)
+	useEmptyHistory(t, viewer)
+
+	newestFirst := make([]string, historyLimit+1)
+	var latest *fixtures.Ad
+	for i := historyLimit; i >= 0; i-- {
+		latest = fixtures.NewAd(t, owner)
+		recordView(t, viewer, latest.ID)
+		newestFirst[i] = latest.ID
+	}
+	require.Equal(t, newestFirst[:historyLimit], historyIDs(t, viewer))
+
+	latest.Delete(t)
+	require.Equal(t, newestFirst[1:historyLimit], historyIDs(t, viewer),
+		"После удаления должны остаться четыре объявления, без возврата старого просмотра")
 }
 
 func TestRecentlyViewedClearAffectsOnlyCurrentUser(t *testing.T) {
