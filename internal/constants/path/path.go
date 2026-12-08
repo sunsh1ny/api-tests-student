@@ -6,4 +6,5 @@ const (
 	AdvertisementsPath   = "/advertisements"
 	AdvertisementPath    = "/advertisement"
 	FavoritesPath        = "/favorites"
+	RecentlyViewedPath   = "/recently-viewed"
 )
